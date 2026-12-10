@@ -241,6 +241,51 @@ You can also check your application logs to verify if your application was deplo
 
 To be notified by e-mail when an error occurs after an automated update, you can xref:runtime-manager::alerts-on-runtime-manager.adoc#create-an-alert[create an alert]. 
 
+== Roll Back the Runtime Version
+
+If a runtime update causes issues with your application, you can roll back to the previous version using the Runtime Manager UI, the Anypoint CLI, or the CloudHub REST API.
+
+Before rolling back, review these constraints:
+
+* The target version must still be within its Standard Support period. Versions that have exited Standard Support don't appear in the *Runtime version* drop-down menu and can't be selected.
+* You can't roll back from an Edge release to an older LTS release. To move from Edge to LTS, you must move forward to a later LTS release. For example, rolling back from Mule 4.7 Edge to Mule 4.6 LTS isn't supported. The supported path is to upgrade to Mule 4.9 LTS instead.
+* If you change the Java version as part of the rollback (for example, from Mule 4.9 on Java 17 to Mule 4.6 on Java 8), verify that your application and all connector dependencies are compiled for the target Java version before redeploying. Deploying a Java 17–compiled artifact on a Java 8 runtime causes an `UnsupportedClassVersionError`.
+
+=== Roll Back Using the Runtime Manager UI
+
+. In the Runtime Manager navigation menu, click *Applications*.
+. Click the name of the application you want to roll back.
+. Click the *Settings* tab, then click the *Runtime* tab.
+. Select the target version from the *Runtime version* drop-down menu.
+. Click *Apply Changes*.
+
+=== Roll Back Using the Anypoint CLI
+
+To roll back to the previously deployed runtime version:
+
+[source,bash]
+----
+runtime-mgr application revert-runtime <appName>
+----
+
+To roll back to a specific version:
+
+[source,bash]
+----
+runtime-mgr cloudhub-application downgrade-runtime <appName> --version <version>
+----
+
+For more information about these commands, see xref:anypoint-cli::cloudhub-apps.adoc[].
+
+=== Roll Back Using the CloudHub REST API
+
+To roll back to a previous runtime version programmatically, send a `PUT` request to the CloudHub API and update the `muleVersion` field to the target version.
+
+For more information, see the https://anypoint.mulesoft.com/exchange/portals/anypoint-platform/f1e97bc6-315a-4490-82a7-23abe036327a.anypoint-platform/cloudhub-api/[CloudHub API Portal].
+
+[NOTE]
+Avoid calling `PUT /cloudhub/api/v2/applications/{domain}` while a runtime upgrade is in progress. Doing so can silently revert `muleVersion` to the older version and cause conflicts if your application JAR depends on features from the newer runtime.
+
 == Failed Automated Updates
 
 With blue-green deployments, when an automated update fails to be deployed to a new worker, the application continues to run the non-latest patch version on the currently running worker.
