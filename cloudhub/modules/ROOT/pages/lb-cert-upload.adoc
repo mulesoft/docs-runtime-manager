@@ -150,17 +150,17 @@ Certificate changes can take up to 4 hours to fully apply to the DLB. During thi
 | Issue | Solution
 
 | SSL handshake failure immediately after certificate renewal |
-Verify that the certificate chain is ordered correctly: leaf certificate first, followed by intermediate certificate(s).
-If the chain is out of order, rebuild the PEM file with the correct order and re-upload it.
+Verify that the certificate chain is in the correct order: leaf certificate first, followed by intermediate certificates.
+If the chain is out of order, rebuild and reupload the PEM file in the correct order.
 
-| 400 Bad Request error during mTLS client certificate validation |
+| `400 Bad Request` error during mTLS client certificate validation |
 Verify that the Client CA certificate file on the SSL endpoint includes all intermediate and root CA certificates in the client certificate chain.
-If the intermediate or root CA is missing, the DLB cannot validate the client certificate.
-Add the missing certificates to the Client CA file and re-upload it.
+If any of these certificates are missing, the DLB can't validate the client certificate.
+Add the missing certificates to the Client CA certificate file and reupload the file.
 
-| Certificate status remains "updating" or certificate changes do not apply |
+| Certificate status remains Updating or certificate changes don't apply |
 Certificate updates can take up to 4 hours to apply.
-Ensure that both the public and private key files use Unix (LF) line endings, not DOS (`\r\n`) line endings.
+Make sure that both the public and private key files use Unix (LF) line endings, not DOS (`\r\n`) line endings.
 If the issue persists after 4 hours, contact support.
 
 // TODO: Confirm with Support/Engineering what other causes might delay certificate updates (file format issues, quota limits, etc.).
