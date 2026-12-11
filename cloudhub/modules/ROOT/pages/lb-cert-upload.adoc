@@ -7,30 +7,62 @@ endif::[]
 
 
 When you create a dedicated load balancer (DLB), you must add at least one certificate.
-You can add additional certificates to a DLB using Runtime Manager or the command-line interface.
+You can add additional more to a DLB by using Runtime Manager or the command-line interface.
 
-The certificate must be contained in one unencrypted, PEM-encoded file.
-If you are migrating a certificate created with Windows tools:
+Store the certificate in one unencrypted, PEM-encoded file with Unix (LF) line endings. If you migrate a certificate created with Windows tools or have line-ending issues:
 
 * Remove all "Bag Attributes" and "Key Attributes".
-* Convert all end-of-line characters from `\r\n` to `\n`, if necessary.
+* Convert all end-of-line characters from `\r\n` (DOS/Windows) to `\n` (Unix), if necessary. This applies to both the public and private key files.
 
-This file must contain the entire certificate chain ordered sequentially:
+This file must contain the entire certificate chain ordered sequentially: leaf certificate first, followed by intermediate certificate(s). Don't place a root or intermediate certificate before the leaf certificate.
 
 [%header,cols="30a,70a"]
 |===
 | Certificate | Example
-| The Primary Certificate | -----BEGIN CERTIFICATE----- +
+| The Leaf (Server) Certificate | -----BEGIN CERTIFICATE----- +
 (Your Primary SSL certificate: your_domain_name.crt) +
 -----END CERTIFICATE-----
-| The Intermediate Certificate | -----BEGIN CERTIFICATE----- +
-(Your Intermediate certificate: DigiCertCA.crt) +
------END CERTIFICATE-----
+| The Intermediate Certificate(s) | -----BEGIN CERTIFICATE----- +
+(Intermediate certificate: DigiCertCA.crt) +
+-----END CERTIFICATE----- +
+(If multiple intermediates, repeat this block for each one.)
 |===
 
-You don't need to include the root certificate in the certificate chain.
+[source,text]
+----
+-----BEGIN CERTIFICATE-----
+<leaf certificate>
+-----END CERTIFICATE-----
+-----BEGIN CERTIFICATE-----
+<first intermediate certificate>
+-----END CERTIFICATE-----
+-----BEGIN CERTIFICATE-----
+<second intermediate certificate (if present)>
+-----END CERTIFICATE-----
+----
+
+You don't need to include the root certificate in the server certificate chain.
 However, ensure that you include the ASCII armor in each certificate.
 
+== Client Certificate Validation with mTLS
+
+If you configure the DLB to validate client certificates (mutual TLS / mTLS), upload a Client CA certificate file in the SSL endpoint configuration.
+The DLB uses this file to validate the client certificate presented during the TLS handshake.
+
+If the client certificate is signed by a Certificate Authority:
+
+* Upload the intermediate and root CA certificates that issued the client certificate.
+* Don't include the client leaf certificate itself in the Client CA file.
+* If the intermediate or root CA certificate is missing from the Client CA file, the DLB can't validate the client certificate and returns a 400 Bad Request error ("SSL certificate error") before the request reaches your Mule application.
+
+If the client certificate is self-signed:
+
+* Upload the client certificate itself as the Client CA certificate.
+
+The Client CA certificate file follows the same format and ordering rules as the server certificate chain: leaf certificate first, followed by intermediate certificate(s), without a root certificate.
+For more information, see xref:lb-ssl-endpoints.adoc[Configure SSL Endpoints].
+
+// TODO: Confirm with Support/Engineering whether the Client CA file also follows the "no root certificate" rule and the exact error message text "SSL certificate error".
 
 == Add a Certificate to an Existing Load Balancer
 
@@ -102,6 +134,37 @@ openssl rsa -in new-example-com-private.pem -out new-example-com-private_noencry
 --
 . Click *Done Editing*.
 . Click *Apply Changes*.
+
+[NOTE]
+====
+Certificate changes can take up to 4 hours to fully apply to the DLB. During this time, the DLB displays the certificate status as "updating".
+
+// TODO: Confirm with Support/Engineering that the 4-hour maximum is accurate for all certificate update scenarios.
+====
+
+
+== Troubleshooting Certificate Issues
+
+[%header,cols="40a,60a"]
+|===
+| Issue | Solution
+
+| SSL handshake failure immediately after certificate renewal |
+Verify that the certificate chain is in the correct order: leaf certificate first, followed by intermediate certificates.
+If the chain is out of order, rebuild and reupload the PEM file in the correct order.
+
+| `400 Bad Request` error during mTLS client certificate validation |
+Verify that the Client CA certificate file on the SSL endpoint includes all intermediate and root CA certificates in the client certificate chain.
+If any of these certificates are missing, the DLB can't validate the client certificate.
+Add the missing certificates to the Client CA certificate file and reupload the file.
+
+| Certificate status remains Updating or certificate changes don't apply |
+Certificate updates can take up to 4 hours to apply.
+Make sure that both the public and private key files use Unix (LF) line endings, not DOS (`\r\n`) line endings.
+If the issue persists after 4 hours, contact support.
+
+// TODO: Confirm with Support/Engineering what other causes might delay certificate updates (file format issues, quota limits, etc.).
+|===
 
 
 == See Also
