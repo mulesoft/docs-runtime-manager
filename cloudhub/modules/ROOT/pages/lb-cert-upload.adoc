@@ -7,15 +7,14 @@ endif::[]
 
 
 When you create a dedicated load balancer (DLB), you must add at least one certificate.
-You can add additional certificates to a DLB using Runtime Manager or the command-line interface.
+You can add additional more to a DLB by using Runtime Manager or the command-line interface.
 
-The certificate must be contained in one unencrypted, PEM-encoded file with Unix (LF) line endings.
-If you are migrating a certificate created with Windows tools, or if you encounter line-ending issues:
+Store the certificate in one unencrypted, PEM-encoded file with Unix (LF) line endings. If you migrate a certificate created with Windows tools or have line-ending issues:
 
 * Remove all "Bag Attributes" and "Key Attributes".
 * Convert all end-of-line characters from `\r\n` (DOS/Windows) to `\n` (Unix), if necessary. This applies to both the public and private key files.
 
-This file must contain the entire certificate chain ordered sequentially: leaf certificate first, followed by intermediate certificate(s). Do not place a root or intermediate certificate before the leaf certificate.
+This file must contain the entire certificate chain ordered sequentially: leaf certificate first, followed by intermediate certificate(s). Don't place a root or intermediate certificate before the leaf certificate.
 
 [%header,cols="30a,70a"]
 |===
