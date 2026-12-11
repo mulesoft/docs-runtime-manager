@@ -46,14 +46,14 @@ However, ensure that you include the ASCII armor in each certificate.
 
 == Client Certificate Validation with mTLS
 
-If you configure the DLB to validate client certificates (mutual TLS / mTLS), you must upload a Client CA certificate file in the SSL endpoint configuration.
+If you configure the DLB to validate client certificates (mutual TLS / mTLS), upload a Client CA certificate file in the SSL endpoint configuration.
 The DLB uses this file to validate the client certificate presented during the TLS handshake.
 
 If the client certificate is signed by a Certificate Authority:
 
 * Upload the intermediate and root CA certificates that issued the client certificate.
-* Do not include the client leaf certificate itself in the Client CA file.
-* If the intermediate or root CA certificate is missing from the Client CA file, the DLB cannot validate the client certificate and returns a 400 Bad Request error ("SSL certificate error") before the request reaches your Mule application.
+* Don't include the client leaf certificate itself in the Client CA file.
+* If the intermediate or root CA certificate is missing from the Client CA file, the DLB can't validate the client certificate and returns a 400 Bad Request error ("SSL certificate error") before the request reaches your Mule application.
 
 If the client certificate is self-signed:
 
