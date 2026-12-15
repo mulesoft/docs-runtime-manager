@@ -134,32 +134,25 @@ openssl rsa -in new-example-com-private.pem -out new-example-com-private_noencry
 
 [NOTE]
 ====
-Certificate changes typically complete in 3–5 minutes as the DLB rolls out new workers and drains the old ones.
-The DLB displays the certificate status as "Starting" during this time and continues serving the previous certificate until the new workers are up.
+NOTE: Certificate changes typically complete in 3–5 minutes while the DLB rolls out new workers and drains the old ones. During this time, the DLB displays the certificate status as Starting and continues serving the previous certificate until the new workers are running.
 ====
 
 
 == Troubleshooting Certificate Issues
 
-[%header,cols="40a,60a"]
+Use this table to troubleshoot common Dedicated Load Balancer (DLB) certificate and connectivity issues.
+
 |===
 | Issue | Solution
 
-| SSL handshake failure immediately after certificate renewal |
-Verify that the certificate chain is in the correct order: leaf certificate first, followed by intermediate certificates.
-A misordered chain is rejected at upload with an error like "invalid public certificate common name".
-If the chain is out of order, rebuild and reupload the PEM file in the correct order.
-If the upload succeeds but the handshake fails, the intermediate certificate may be missing; include the full chain.
+| SSL handshake failure immediately after certificate renewal
+| Verify that the certificate chain is in the correct order: leaf certificate first, followed by intermediate certificates. A misordered chain is rejected during upload with an error such as `invalid public certificate common name`. If the chain is out of order, rebuild and reupload the PEM file in the correct order. If the upload succeeds but the handshake fails, the intermediate certificate is typically missing, so include the full chain.
 
-| `400 Bad Request` error during mTLS client certificate validation |
-Verify that the Client CA certificate file on the SSL endpoint includes all intermediate and root CA certificates needed to validate the client certificate.
-If any of these certificates are missing, the DLB can't validate the client certificate and returns a 400 error before the request reaches your Mule application.
-Add the missing certificates to the Client CA certificate file and reupload the file.
+| `400 Bad Request` error during mutual TLS (mTLS) client certificate validation
+| Verify that the Client Certificate Authority (CA) certificate file on the SSL endpoint includes all intermediate and root CA certificates needed to validate the client certificate. If any of these certificates are missing, the DLB can't validate the client certificate and returns a `400` error before the request reaches your Mule application. Add the missing certificates to the Client CA certificate file and reupload the file.
 
-| Certificate status remains Starting or certificate changes don't apply |
-Check that new DLB workers can reach OS package repositories and S3 at boot time.
-Restricted VPC egress (for example, a default route to on-prem without S3 gateway endpoint) prevents workers from starting.
-Add an S3 gateway endpoint or update egress rules to allow required connectivity.
+| Certificate status stays in Starting, or certificate changes don't apply
+| Verify that new DLB workers can reach operating system package repositories and Amazon S3 during startup. Restricted Virtual Private Cloud (VPC) egress, such as a default route to an on-premises network without an S3 gateway endpoint, prevents workers from starting. Add an S3 gateway endpoint or update egress rules for the required connectivity.
 |===
 
 
