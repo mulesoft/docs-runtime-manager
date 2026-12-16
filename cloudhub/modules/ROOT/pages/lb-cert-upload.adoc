@@ -9,7 +9,7 @@ endif::[]
 When you create a dedicated load balancer (DLB), you must add at least one certificate.
 You can add additional certificates to a DLB by using Runtime Manager or the command-line interface.
 
-Store the certificate in one unencrypted, PEM-encoded file with Unix (LF) line endings. If you migrate a certificate created with Windows tools:
+Store the certificate in one unencrypted, PEM-encoded file. The DLB supports Unix LF and Windows CRLF line endings. If you migrate a certificate created with Windows tools:
 
 * Remove all "Bag Attributes" and "Key Attributes".
 
@@ -51,7 +51,7 @@ The DLB uses this file to validate the client certificate presented during the T
 If the client certificate is signed by a Certificate Authority:
 
 * Upload the intermediate and root CA certificates that issued the client certificate.
-* Don't include the client leaf certificate itself in the Client CA file.
+* DInclude the full Certificate Authority (CA) chain up to the root. A non-self-signed leaf certificate alone fails validation.
 * If the intermediate or root CA certificate is missing from the Client CA file, the DLB can't validate the client certificate and returns a 400 Bad Request error ("SSL certificate error") before the request reaches your Mule application.
 
 If the client certificate is self-signed:
@@ -59,7 +59,11 @@ If the client certificate is self-signed:
 * Upload the client certificate itself as the Client CA certificate.
 
 The Client CA certificate file must include the root certificate and intermediates in any order, as it functions as a trust store.
+
+If you upload CRLs, include one CRL per client CA certificate in the same order they appear in the CA file.
+
 For more information, see xref:lb-ssl-endpoints.adoc[Configure SSL Endpoints].
+
 
 == Add a Certificate to an Existing Load Balancer
 
@@ -134,7 +138,7 @@ openssl rsa -in new-example-com-private.pem -out new-example-com-private_noencry
 
 [NOTE]
 ====
-NOTE: Certificate changes typically complete in 3–5 minutes while the DLB rolls out new workers and drains the old ones. During this time, the DLB displays the certificate status as Starting and continues serving the previous certificate until the new workers are running.
+Certificate changes typically complete in 3–5 minutes while the DLB rolls out new workers and drains the old ones. During this time, the DLB is in Starting state and continues serving the previous certificate until the new workers are running.
 ====
 
 
@@ -151,7 +155,7 @@ Use this table to troubleshoot common Dedicated Load Balancer (DLB) certificate 
 | `400 Bad Request` error during mutual TLS (mTLS) client certificate validation
 | Verify that the Client Certificate Authority (CA) certificate file on the SSL endpoint includes all intermediate and root CA certificates needed to validate the client certificate. If any of these certificates are missing, the DLB can't validate the client certificate and returns a `400` error before the request reaches your Mule application. Add the missing certificates to the Client CA certificate file and reupload the file.
 
-| Certificate status stays in Starting, or certificate changes don't apply
+| DLB stays in Starting state, or certificate changes don't apply
 | Verify that new DLB workers can reach operating system package repositories and Amazon S3 during startup. Restricted Virtual Private Cloud (VPC) egress, such as a default route to an on-premises network without an S3 gateway endpoint, prevents workers from starting. Add an S3 gateway endpoint or update egress rules for the required connectivity.
 |===
 
