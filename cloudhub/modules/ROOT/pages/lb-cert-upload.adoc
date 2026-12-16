@@ -6,26 +6,17 @@ endif::[]
 
 
 
-When you create a dedicated load balancer (DLB), you must add at least one certificate.
-You can add additional certificates to a DLB by using Runtime Manager or the command-line interface.
+When you create a Dedicated Load Balancer (DLB), add at least one certificate. You can add more certificates to a DLB by using Runtime Manager or the command-line interface (CLI).
 
-Store the certificate in one unencrypted, PEM-encoded file. The DLB supports Unix LF and Windows CRLF line endings. If you migrate a certificate created with Windows tools:
+Store the certificate in one unencrypted, PEM-encoded file. The DLB supports Unix LF and Windows CRLF line endings. If you migrate a certificate created with Windows tools, remove all `Bag Attributes` and `Key Attributes`.
 
-* Remove all "Bag Attributes" and "Key Attributes".
+Include the full certificate chain in order, starting with the leaf certificate followed by any intermediate certificates. Don't place a root or intermediate certificate before the leaf certificate.
 
-This file must contain the full certificate chain ordered sequentially: leaf certificate first, followed by intermediate certificate(s). Don't place a root or intermediate certificate before the leaf certificate.
+Leaf (server) certificate::
+Your primary SSL certificate, such as `your_domain_name.crt`.
 
-[%header,cols="30a,70a"]
-|===
-| Certificate | Example
-| The Leaf (Server) Certificate | -----BEGIN CERTIFICATE----- +
-(Your Primary SSL certificate: your_domain_name.crt) +
------END CERTIFICATE-----
-| The Intermediate Certificate(s) | -----BEGIN CERTIFICATE----- +
-(Intermediate certificate: DigiCertCA.crt) +
------END CERTIFICATE----- +
-(If multiple intermediates, repeat this block for each one.)
-|===
+Intermediate certificates::
+Intermediate certificates from your Certificate Authority (CA), such as `DigiCertCA.crt`. If you have multiple intermediate certificates, add each one in its own certificate block.
 
 [source,text]
 ----
@@ -40,29 +31,25 @@ This file must contain the full certificate chain ordered sequentially: leaf cer
 -----END CERTIFICATE-----
 ----
 
-You don't need to include the root certificate in the server certificate chain.
-However, ensure that you include the ASCII armor in each certificate.
+Including the root certificate in the server certificate chain isn't required, but include the ASCII armor (`-----BEGIN CERTIFICATE-----` and `-----END CERTIFICATE-----`) for each certificate.
 
 == Client Certificate Validation with mTLS
 
-If you configure the DLB to validate client certificates (mutual TLS / mTLS), upload a Client CA certificate file in the SSL endpoint configuration.
-The DLB uses this file to validate the client certificate presented during the TLS handshake.
+If you configure the DLB to validate client certificates with mutual TLS (mTLS), upload a Client CA certificate file in the SSL endpoint configuration. The DLB uses this file to validate the client certificate presented during the TLS handshake.
 
-If the client certificate is signed by a Certificate Authority:
+If the client certificate is signed by a certificate authority (CA):
 
 * Upload the intermediate and root CA certificates that issued the client certificate.
-* DInclude the full Certificate Authority (CA) chain up to the root. A non-self-signed leaf certificate alone fails validation.
-* If the intermediate or root CA certificate is missing from the Client CA file, the DLB can't validate the client certificate and returns a 400 Bad Request error ("SSL certificate error") before the request reaches your Mule application.
+* Include the full CA chain up to the root because a non-self-signed leaf certificate alone fails validation.
+* If the intermediate or root CA certificate is missing from the Client CA file, the DLB can't validate the client certificate and returns a `400 Bad Request` error with the `SSL certificate error` message before the request reaches your Mule application.
 
-If the client certificate is self-signed:
+If the client certificate is self-signed, upload the client certificate itself as the Client CA certificate.
 
-* Upload the client certificate itself as the Client CA certificate.
+Include the root certificate and intermediate certificates in any order in the Client CA certificate file because the file functions as a trust store.
 
-The Client CA certificate file must include the root certificate and intermediates in any order, as it functions as a trust store.
+If you upload certificate revocation lists (CRLs), include one CRL for each client CA certificate in the same order that the certificates appear in the CA file.
 
-If you upload CRLs, include one CRL per client CA certificate in the same order they appear in the CA file.
-
-For more information, see xref:lb-ssl-endpoints.adoc[Configure SSL Endpoints].
+See xref:lb-ssl-endpoints.adoc[Configure SSL Endpoints].
 
 
 == Add a Certificate to an Existing Load Balancer
