@@ -6,30 +6,50 @@ endif::[]
 
 
 
-When you create a dedicated load balancer (DLB), you must add at least one certificate.
-You can add additional certificates to a DLB using Runtime Manager or the command-line interface.
+When you create a Dedicated Load Balancer (DLB), add at least one certificate. You can add more certificates to a DLB by using Runtime Manager or the command-line interface (CLI).
 
-The certificate must be contained in one unencrypted, PEM-encoded file.
-If you are migrating a certificate created with Windows tools:
+Store the certificate in one unencrypted, PEM-encoded file. The DLB supports Unix LF and Windows CRLF line endings. If you migrate a certificate created with Windows tools, remove all `Bag Attributes` and `Key Attributes`.
 
-* Remove all "Bag Attributes" and "Key Attributes".
-* Convert all end-of-line characters from `\r\n` to `\n`, if necessary.
+Include the full certificate chain in order, starting with the leaf certificate followed by any intermediate certificates. Don't place a root or intermediate certificate before the leaf certificate.
 
-This file must contain the entire certificate chain ordered sequentially:
+Leaf (server) certificate::
+Your primary SSL certificate, such as `your_domain_name.crt`.
 
-[%header,cols="30a,70a"]
-|===
-| Certificate | Example
-| The Primary Certificate | -----BEGIN CERTIFICATE----- +
-(Your Primary SSL certificate: your_domain_name.crt) +
+Intermediate certificates::
+Intermediate certificates from your Certificate Authority (CA), such as `DigiCertCA.crt`. If you have multiple intermediate certificates, add each one in its own certificate block.
+
+[source,text]
+----
+-----BEGIN CERTIFICATE-----
+<leaf certificate>
 -----END CERTIFICATE-----
-| The Intermediate Certificate | -----BEGIN CERTIFICATE----- +
-(Your Intermediate certificate: DigiCertCA.crt) +
+-----BEGIN CERTIFICATE-----
+<first intermediate certificate>
 -----END CERTIFICATE-----
-|===
+-----BEGIN CERTIFICATE-----
+<second intermediate certificate (if present)>
+-----END CERTIFICATE-----
+----
 
-You don't need to include the root certificate in the certificate chain.
-However, ensure that you include the ASCII armor in each certificate.
+Including the root certificate in the server certificate chain isn't required, but include the ASCII armor (`-----BEGIN CERTIFICATE-----` and `-----END CERTIFICATE-----`) for each certificate.
+
+== Client Certificate Validation with mTLS
+
+If you configure the DLB to validate client certificates with mutual TLS (mTLS), upload a Client CA certificate file in the SSL endpoint configuration. The DLB uses this file to validate the client certificate presented during the TLS handshake.
+
+If the client certificate is signed by a certificate authority (CA):
+
+* Upload the intermediate and root CA certificates that issued the client certificate.
+* Include the full CA chain up to the root because a non-self-signed leaf certificate alone fails validation.
+* If the intermediate or root CA certificate is missing from the Client CA file, the DLB can't validate the client certificate and returns a `400 Bad Request` error with the `SSL certificate error` message before the request reaches your Mule application.
+
+If the client certificate is self-signed, upload the client certificate itself as the Client CA certificate.
+
+Include the root certificate and intermediate certificates in any order in the Client CA certificate file because the file functions as a trust store.
+
+If you upload certificate revocation lists (CRLs), include one CRL for each client CA certificate in the same order that the certificates appear in the CA file.
+
+See xref:lb-ssl-endpoints.adoc[Configure SSL Endpoints].
 
 
 == Add a Certificate to an Existing Load Balancer
@@ -102,6 +122,29 @@ openssl rsa -in new-example-com-private.pem -out new-example-com-private_noencry
 --
 . Click *Done Editing*.
 . Click *Apply Changes*.
+
+[NOTE]
+====
+Certificate changes typically complete in 3–5 minutes while the DLB rolls out new workers and drains the old ones. During this time, the DLB is in Starting state and continues serving the previous certificate until the new workers are running.
+====
+
+
+== Troubleshooting Certificate Issues
+
+Use this table to troubleshoot common Dedicated Load Balancer (DLB) certificate and connectivity issues.
+
+|===
+| Issue | Solution
+
+| SSL handshake failure immediately after certificate renewal
+| Verify that the certificate chain is in the correct order: leaf certificate first, followed by intermediate certificates. A misordered chain is rejected during upload with an error such as `invalid public certificate common name`. If the chain is out of order, rebuild and reupload the PEM file in the correct order. If the upload succeeds but the handshake fails, the intermediate certificate is typically missing, so include the full chain.
+
+| `400 Bad Request` error during mutual TLS (mTLS) client certificate validation
+| Verify that the Client Certificate Authority (CA) certificate file on the SSL endpoint includes all intermediate and root CA certificates needed to validate the client certificate. If any of these certificates are missing, the DLB can't validate the client certificate and returns a `400` error before the request reaches your Mule application. Add the missing certificates to the Client CA certificate file and reupload the file.
+
+| DLB stays in Starting state, or certificate changes don't apply
+| Verify that new DLB workers can reach operating system package repositories and Amazon S3 during startup. Restricted Virtual Private Cloud (VPC) egress, such as a default route to an on-premises network without an S3 gateway endpoint, prevents workers from starting. Add an S3 gateway endpoint or update egress rules for the required connectivity.
+|===
 
 
 == See Also
