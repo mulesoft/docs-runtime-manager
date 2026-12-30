@@ -135,8 +135,6 @@ Here is an example of data received in JSON format in response to a request to g
 
 The Application API (v2) accepts three optional JVM tuning fields on `POST /applications` and `PUT /applications/{domain}`, and returns them from `GET /applications/{domain}`: `openJvmPackagesForArrow`, `gcMethod`, and `enableHybridPqcTls`. These fields require a worker replacement to take effect, so redeploy or restart the app after you change any value.
 
-You can set these fields only through the CloudHub API. Runtime Manager doesn't display them.
-
 === openJvmPackagesForArrow
 
 `openJvmPackagesForArrow` is a nullable Boolean that defaults to `false`. When you set it to `true`, the CloudHub worker starts with these additional JVM flags:
