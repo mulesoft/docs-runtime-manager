@@ -133,7 +133,9 @@ Here is an example of data received in JSON format in response to a request to g
 
 == JVM Tuning Fields
 
-The Application API (v2) accepts two optional JVM tuning fields on `POST /applications` and `PUT /applications/{domain}`, and returns them from `GET /applications/{domain}`: `openJvmPackagesForArrow` and `gcMethod`. Both fields require a worker replacement to take effect, so redeploy or restart the app after you change either value.
+The Application API (v2) accepts three optional JVM tuning fields on `POST /applications` and `PUT /applications/{domain}`, and returns them from `GET /applications/{domain}`: `openJvmPackagesForArrow`, `gcMethod`, and `enableHybridPqcTls`. These fields require a worker replacement to take effect, so redeploy or restart the app after you change any value.
+
+You can set these fields only through the CloudHub API. Runtime Manager doesn't display them.
 
 === openJvmPackagesForArrow
 
@@ -252,6 +254,65 @@ Sample response (GET):
 {
   "domain": "my-latency-app",
   "gcMethod": "G1"
+}
+----
+
+=== enableHybridPqcTls
+
+`enableHybridPqcTls` is a nullable Boolean that defaults to `false`. When you set it to `true`, the CloudHub worker's JVM starts with the Bouncy Castle JSSE (BCJSSE) provider as its TLS provider and supports the `X25519MLKEM768` hybrid post-quantum key exchange group. This group combines the classical X25519 key exchange with ML-KEM-768 (FIPS 203). During the TLS handshake, the app offers the hybrid group and falls back to classical key exchange if the peer doesn't support it.
+
+Hybrid post-quantum key exchange helps protect TLS traffic against "harvest now, decrypt later" attacks. Because the classical X25519 key exchange remains part of the hybrid group, the connection is never weaker than standard TLS.
+
+Set this field to `true` only for applications that need post-quantum protection on their TLS connections. Leaving `enableHybridPqcTls` unset is the recommended path unless you have a specific requirement.
+
+[NOTE]
+====
+Enabling `enableHybridPqcTls` changes the TLS provider from SunJSSE to BCJSSE. If your application uses custom TLS settings, such as cipher suites, keystore types, or provider-specific system properties, test the change in a non-production environment first.
+====
+
+Consider these requirements and limitations:
+
+* `enableHybridPqcTls` is supported only on commercial (non-FIPS) CloudHub 1.0 workers that run these Mule runtime and Java versions: [TBD: list of supported Mule runtime and Java versions].
+* On FIPS or Government Cloud workers, and on unsupported runtime versions, CloudHub ignores the setting and the app starts with standard TLS. The API still accepts and returns the value, and the application continues to work.
+* The peer must support `X25519MLKEM768` for the post-quantum key exchange to be negotiated. Otherwise, the handshake falls back to classical key exchange.
+
+This table shows how each value behaves:
+
+[%header,cols="30,35,35"]
+|===
+|Value in request |Effect on POST (create) |Effect on PUT (update)
+|`true` |Creates the app with hybrid post-quantum TLS enabled |Enables hybrid post-quantum TLS and audits the change
+|`false` |Creates the app with standard TLS (default) |Disables hybrid post-quantum TLS and audits the change
+|`null` or omitted |Treated as `false` |Leaves the stored value unchanged
+|===
+
+Changing `enableHybridPqcTls` doesn't hot-restart running workers. The new setting applies on the next worker replacement: a redeploy, restart, or scaling event.
+
+Sample request (POST):
+
+[source,json,linenums]
+----
+{
+  "domain": "my-pqc-app",
+  "muleVersion": { "version": "4.9.0" },
+  "enableHybridPqcTls": true
+}
+----
+
+Sample request (PUT), which turns the setting off:
+
+[source,json,linenums]
+----
+{ "enableHybridPqcTls": false }
+----
+
+Sample response (GET):
+
+[source,json,linenums]
+----
+{
+  "domain": "my-pqc-app",
+  "enableHybridPqcTls": true
 }
 ----
 
